@@ -80,7 +80,12 @@ export default function RollPanel({ diceColor, onRoll }: Props) {
       </div>
 
       <div className="tray">
-        <DiceTray3D dice={trayDice} color={diceColor} rollSignal={rollSignal} />
+        <DiceTray3D
+          dice={trayDice}
+          color={diceColor}
+          rollSignal={rollSignal}
+          results={results}
+        />
         {totalDice === 0 && <p className="tray-hint">Sélectionne au moins un dé</p>}
       </div>
 

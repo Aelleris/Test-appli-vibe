@@ -3,6 +3,8 @@ export type DieType = 4 | 6 | 8 | 10 | 12 | 20 | 100;
 export interface RollResult {
   type: DieType;
   value: number;
+  tens?: number;
+  units?: number;
   detail?: string;
 }
 

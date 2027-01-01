@@ -175,3 +175,22 @@ export function landingQuaternion(
   const rotation = targetBasis.multiply(labelBasis.transpose());
   return new THREE.Quaternion().setFromRotationMatrix(rotation);
 }
+
+export function rollingQuaternion(
+  start: THREE.Quaternion,
+  target: THREE.Quaternion,
+  axis: THREE.Vector3,
+  spinTurns: number,
+  t: number,
+): THREE.Quaternion {
+  const clamped = Math.min(1, Math.max(0, t));
+  const eased = clamped * clamped * (3 - 2 * clamped);
+  const rotation = new THREE.Quaternion().slerpQuaternions(start, target, eased);
+  const spin = new THREE.Quaternion().setFromAxisAngle(
+    axis,
+    Math.PI * 2 * spinTurns * clamped,
+  );
+  rotation.multiply(spin);
+  if (clamped >= 1) return target.clone();
+  return rotation;
+}

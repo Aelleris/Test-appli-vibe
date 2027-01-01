@@ -40,13 +40,24 @@ export default function App() {
         ...current,
         parties: [
           ...current.parties.map((p) =>
-            p.id === current.currentPartyId ? { ...p, archivedAt: Date.now() } : p,
+            p.id === current.currentPartyId ? { ...p, archivedAt: null } : p,
           ),
           party,
         ],
         currentPartyId: party.id,
       };
     });
+  }
+
+  function openParty(id: string) {
+    setTab('roll');
+    setState((current) => ({
+      ...current,
+      currentPartyId: id,
+      parties: current.parties.map((party) =>
+        party.id === id ? { ...party, archivedAt: null } : party,
+      ),
+    }));
   }
 
   function renameParty(id: string, name: string) {
@@ -120,6 +131,7 @@ export default function App() {
             rolls={state.rolls}
             currentPartyId={state.currentPartyId}
             onRenameParty={renameParty}
+            onOpenParty={openParty}
           />
         )}
         {tab === 'sheet' && <CharacterSheet blocks={state.sheet} onChange={updateSheet} />}

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
-import { buildDie, labelQuaternion, landingQuaternion } from '../lib/dice3d';
+import { buildDie, labelQuaternion, landingQuaternion, rollingQuaternion } from '../lib/dice3d';
 import type { DieVariant, FaceData } from '../lib/dice3d';
 import type { DieType, RollResult } from '../types';
 
@@ -33,8 +33,7 @@ interface DragState {
   origin: THREE.Vector3;
 }
 
-const TUMBLE_DURATION = 1;
-const SETTLE_DURATION = 0.45;
+const ROLL_DURATION = 1.2;
 const DRAG_THRESHOLD = 24;
 
 const textureCache = new Map<string, THREE.Texture>();
@@ -148,7 +147,6 @@ export default function DiceTray3D({
       if (hits.length === 0) return;
       const mesh = hits[0].object as THREE.Mesh;
       mesh.userData.phase = 'idle';
-      mesh.userData.spin = 0;
       dragRef.current = {
         pointerId: event.pointerId,
         mesh,
@@ -208,37 +206,22 @@ export default function DiceTray3D({
     let raf = 0;
     const animate = () => {
       raf = requestAnimationFrame(animate);
-      const delta = Math.min(clock.getDelta(), 0.05);
+      clock.getDelta();
       const now = clock.elapsedTime;
       for (const mesh of meshesRef.current) {
         const data = mesh.userData;
-        if (data.phase === 'tumble') {
-          const spin = data.spin as number;
-          if (spin > 0.05) {
-            const axis = data.axis as THREE.Vector3;
-            mesh.rotation.x += axis.x * spin * delta;
-            mesh.rotation.y += axis.y * spin * delta;
-            mesh.rotation.z += axis.z * spin * delta;
-            data.spin = spin * Math.pow(0.02, delta);
-          }
-          if (now >= (data.tumbleEnd as number)) {
-            if (data.targetQuat) {
-              data.phase = 'settle';
-              data.settleStart = now;
-              data.startQuat = mesh.quaternion.clone();
-            } else {
-              data.phase = 'idle';
-            }
-          }
-        } else if (data.phase === 'settle') {
-          const k = Math.min(1, (now - (data.settleStart as number)) / SETTLE_DURATION);
-          const ease = 1 - Math.pow(1 - k, 3);
-          mesh.quaternion.slerpQuaternions(
-            data.startQuat as THREE.Quaternion,
-            data.targetQuat as THREE.Quaternion,
-            ease,
+        if (data.phase === 'rolling') {
+          const t = Math.min(1, (now - (data.rollStart as number)) / ROLL_DURATION);
+          mesh.quaternion.copy(
+            rollingQuaternion(
+              data.startQuat as THREE.Quaternion,
+              data.targetQuat as THREE.Quaternion,
+              data.axis as THREE.Vector3,
+              data.spinTurns as number,
+              t,
+            ),
           );
-          if (k >= 1) data.phase = 'idle';
+          if (t >= 1) data.phase = 'idle';
         }
       }
       renderer.render(scene, camera);
@@ -334,7 +317,6 @@ export default function DiceTray3D({
       mesh.userData.role = spec.role;
       mesh.userData.dieIndex = spec.dieIndex;
       mesh.userData.phase = 'idle';
-      mesh.userData.spin = 0;
 
       scene.add(mesh);
       meshesRef.current.push(mesh);
@@ -372,15 +354,21 @@ export default function DiceTray3D({
           targetQuat = landingQuaternion(normal, viewDirection, screenUp);
         }
       }
-      data.phase = 'tumble';
-      data.spin = 22 + Math.random() * 18;
-      data.axis = new THREE.Vector3(
-        Math.random() * 2 - 1,
-        Math.random() * 2 - 1,
-        Math.random() * 2 - 1,
-      ).normalize();
-      data.tumbleEnd = now + TUMBLE_DURATION;
-      data.targetQuat = targetQuat;
+      if (targetQuat) {
+        data.phase = 'rolling';
+        data.rollStart = now;
+        data.startQuat = mesh.quaternion.clone();
+        data.targetQuat = targetQuat;
+        data.axis = new THREE.Vector3(
+          Math.random() * 2 - 1,
+          Math.random() * 2 - 1,
+          Math.random() * 2 - 1,
+        ).normalize();
+        data.spinTurns = Math.random() < 0.5 ? 1 : 2;
+      } else {
+        data.phase = 'idle';
+        data.targetQuat = null;
+      }
     }
   }, [rollSignal]);
 

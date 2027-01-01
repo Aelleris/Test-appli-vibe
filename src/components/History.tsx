@@ -6,9 +6,16 @@ interface Props {
   rolls: RollEntry[];
   currentPartyId: string;
   onRenameParty: (id: string, name: string) => void;
+  onOpenParty: (id: string) => void;
 }
 
-export default function History({ parties, rolls, currentPartyId, onRenameParty }: Props) {
+export default function History({
+  parties,
+  rolls,
+  currentPartyId,
+  onRenameParty,
+  onOpenParty,
+}: Props) {
   const sortedParties = [...parties].sort((a, b) => b.createdAt - a.createdAt);
 
   return (
@@ -25,8 +32,10 @@ export default function History({ parties, rolls, currentPartyId, onRenameParty 
               <strong>{party.name}</strong>
               {isCurrent ? (
                 <span className="badge">En cours</span>
-              ) : (
+              ) : party.archivedAt ? (
                 <span className="badge muted">Archivée</span>
+              ) : (
+                <span className="badge muted">Active</span>
               )}
               <span className="muted">
                 {partyRolls.length} lancer(s) — {new Date(party.createdAt).toLocaleDateString()}
@@ -39,6 +48,13 @@ export default function History({ parties, rolls, currentPartyId, onRenameParty 
                 onRename={(name) => onRenameParty(party.id, name)}
               />
             </label>
+            {!isCurrent && (
+              <div className="party-actions">
+                <button className="btn" onClick={() => onOpenParty(party.id)}>
+                  {party.archivedAt ? 'Recharger' : 'Ouvrir'}
+                </button>
+              </div>
+            )}
             {partyRolls.length === 0 ? (
               <p className="muted">Aucun lancer pour le moment.</p>
             ) : (

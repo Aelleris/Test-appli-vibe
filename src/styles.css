@@ -51,6 +51,43 @@ body {
   max-width: 100%;
 }
 
+.party-name-display,
+.party-name-edit {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+}
+
+.party-name-text {
+  font-weight: 600;
+}
+
+.icon-btn {
+  width: 1.9rem;
+  height: 1.9rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(200, 162, 75, 0.35);
+  border-radius: 0.4rem;
+  background: rgba(0, 0, 0, 0.25);
+  color: inherit;
+  cursor: pointer;
+  font-size: 1rem;
+  padding: 0;
+}
+
+.icon-btn.validate {
+  color: #9ed49a;
+  border-color: rgba(158, 212, 154, 0.5);
+}
+
+.icon-btn.cancel {
+  color: #e0a0a0;
+  border-color: rgba(224, 160, 160, 0.5);
+}
+
 .tabs {
   display: flex;
   justify-content: center;
@@ -317,6 +354,10 @@ h2 {
 .party-name-field .party-name-input {
   text-align: left;
   opacity: 1;
+}
+
+.party-actions {
+  margin: 0.5rem 0;
 }
 
 .badge {

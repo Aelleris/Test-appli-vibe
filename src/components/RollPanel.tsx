@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import DiceTray3D from './DiceTray3D';
 import { DIE_TYPES, rollSelection } from '../lib/dice';
 import type { DieType, RollResult } from '../types';
@@ -11,6 +11,7 @@ interface Props {
 type Selection = Record<DieType, number>;
 
 const MAX_DISPLAY_DICE = 12;
+const RESULT_REVEAL_DELAY = 1500;
 
 export default function RollPanel({ diceColor, onRoll }: Props) {
   const [selection, setSelection] = useState<Selection>({
@@ -23,8 +24,15 @@ export default function RollPanel({ diceColor, onRoll }: Props) {
     100: 0,
   });
   const [results, setResults] = useState<RollResult[] | null>(null);
+  const [revealedResults, setRevealedResults] = useState<RollResult[] | null>(null);
   const [rollSignal, setRollSignal] = useState(0);
-  const [slide, setSlide] = useState(0);
+  const revealTimer = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (revealTimer.current !== null) window.clearTimeout(revealTimer.current);
+    };
+  }, []);
 
   const totalDice = DIE_TYPES.reduce((sum, type) => sum + selection[type], 0);
 
@@ -51,9 +59,15 @@ export default function RollPanel({ diceColor, onRoll }: Props) {
   function doRoll() {
     if (totalDice === 0) return;
     const rolled = rollSelection(selection);
+    if (revealTimer.current !== null) window.clearTimeout(revealTimer.current);
     setResults(rolled);
+    setRevealedResults(null);
     setRollSignal((signal) => signal + 1);
     onRoll(rolled);
+    revealTimer.current = window.setTimeout(() => {
+      setRevealedResults(rolled);
+      revealTimer.current = null;
+    }, RESULT_REVEAL_DELAY);
   }
 
   return (
@@ -85,34 +99,30 @@ export default function RollPanel({ diceColor, onRoll }: Props) {
           color={diceColor}
           rollSignal={rollSignal}
           results={results}
+          onThrow={doRoll}
+          interactive={totalDice > 0}
         />
         {totalDice === 0 && <p className="tray-hint">Sélectionne au moins un dé</p>}
+        {revealedResults && (
+          <div className="result-overlay" key={rollSignal}>
+            {revealedResults.map((result, index) => (
+              <div className="overlay-result" key={index} style={{ borderColor: diceColor }}>
+                <span className="overlay-die">D{result.type}</span>
+                <span className="overlay-value">{result.value}</span>
+                {result.detail && <span className="overlay-detail">{result.detail}</span>}
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       <p className="summary">{summary}</p>
+      <p className="drag-hint">Touche un dé et glisse dans n’importe quelle direction pour le lancer</p>
 
       <div className="roll-controls">
         <button className="btn primary" onClick={doRoll} disabled={totalDice === 0}>
           Lancer les dés
         </button>
-        <label className="slide-label">
-          ou glisse jusqu'au bout pour lancer
-          <input
-            type="range"
-            min={0}
-            max={100}
-            value={slide}
-            onChange={(event) => {
-              const value = Number(event.target.value);
-              if (value >= 100) {
-                setSlide(0);
-                doRoll();
-              } else {
-                setSlide(value);
-              }
-            }}
-          />
-        </label>
       </div>
 
       {results && (

@@ -3,6 +3,7 @@ import RollPanel from './components/RollPanel';
 import History from './components/History';
 import CharacterSheet from './components/CharacterSheet';
 import SettingsPanel from './components/SettingsPanel';
+import PartyNameInput from './components/PartyNameInput';
 import { loadState, saveState } from './lib/storage';
 import { uid } from './lib/utils';
 import type { AppState, Party, RollResult, Settings, SheetBlock } from './types';
@@ -48,6 +49,13 @@ export default function App() {
     });
   }
 
+  function renameParty(id: string, name: string) {
+    setState((current) => ({
+      ...current,
+      parties: current.parties.map((party) => (party.id === id ? { ...party, name } : party)),
+    }));
+  }
+
   function addRoll(results: RollResult[]) {
     setState((current) => ({
       ...current,
@@ -80,7 +88,12 @@ export default function App() {
           🎲 Dés &amp; Légendes <span className="alpha">alpha</span>
         </h1>
         <div className="party-bar">
-          <span>{currentParty?.name}</span>
+          {currentParty && (
+            <PartyNameInput
+              value={currentParty.name}
+              onRename={(name) => renameParty(currentParty.id, name)}
+            />
+          )}
           <button className="btn" onClick={newParty}>
             + Nouvelle partie
           </button>
@@ -106,6 +119,7 @@ export default function App() {
             parties={state.parties}
             rolls={state.rolls}
             currentPartyId={state.currentPartyId}
+            onRenameParty={renameParty}
           />
         )}
         {tab === 'sheet' && <CharacterSheet blocks={state.sheet} onChange={updateSheet} />}

@@ -148,3 +148,30 @@ export function buildDie(type: DieType, variant: DieVariant = 'normal'): DieMode
 
   return { geometry, faces };
 }
+
+export function labelQuaternion(normal: THREE.Vector3): THREE.Quaternion {
+  const zAxis = normal.clone().normalize();
+  const up = new THREE.Vector3(0, 1, 0);
+  if (Math.abs(zAxis.dot(up)) > 0.95) up.set(0, 0, 1);
+  const yAxis = up.clone().addScaledVector(zAxis, -up.dot(zAxis)).normalize();
+  const xAxis = new THREE.Vector3().crossVectors(yAxis, zAxis).normalize();
+  const basis = new THREE.Matrix4().makeBasis(xAxis, yAxis, zAxis);
+  return new THREE.Quaternion().setFromRotationMatrix(basis);
+}
+
+export function landingQuaternion(
+  normal: THREE.Vector3,
+  viewDirection: THREE.Vector3,
+  screenUp: THREE.Vector3,
+): THREE.Quaternion {
+  const zTarget = viewDirection.clone().normalize();
+  const yTarget = screenUp
+    .clone()
+    .addScaledVector(zTarget, -screenUp.dot(zTarget))
+    .normalize();
+  const xTarget = new THREE.Vector3().crossVectors(yTarget, zTarget).normalize();
+  const targetBasis = new THREE.Matrix4().makeBasis(xTarget, yTarget, zTarget);
+  const labelBasis = new THREE.Matrix4().makeRotationFromQuaternion(labelQuaternion(normal));
+  const rotation = targetBasis.multiply(labelBasis.transpose());
+  return new THREE.Quaternion().setFromRotationMatrix(rotation);
+}

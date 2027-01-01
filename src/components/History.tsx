@@ -1,12 +1,14 @@
 import type { Party, RollEntry } from '../types';
+import PartyNameInput from './PartyNameInput';
 
 interface Props {
   parties: Party[];
   rolls: RollEntry[];
   currentPartyId: string;
+  onRenameParty: (id: string, name: string) => void;
 }
 
-export default function History({ parties, rolls, currentPartyId }: Props) {
+export default function History({ parties, rolls, currentPartyId, onRenameParty }: Props) {
   const sortedParties = [...parties].sort((a, b) => b.createdAt - a.createdAt);
 
   return (
@@ -30,6 +32,13 @@ export default function History({ parties, rolls, currentPartyId }: Props) {
                 {partyRolls.length} lancer(s) — {new Date(party.createdAt).toLocaleDateString()}
               </span>
             </summary>
+            <label className="party-name-field">
+              Nom de la partie
+              <PartyNameInput
+                value={party.name}
+                onRename={(name) => onRenameParty(party.id, name)}
+              />
+            </label>
             {partyRolls.length === 0 ? (
               <p className="muted">Aucun lancer pour le moment.</p>
             ) : (
